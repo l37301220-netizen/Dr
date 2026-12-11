@@ -1,0 +1,89 @@
+name: RWKV scale research downloads
+on:
+  push:
+    paths:
+      - '.github/workflows/rwkv-scale.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  weights04:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Fetch official 0.4B
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p model
+          f=rwkv7-g1d-0.4b-20260210-ctx8192.pth
+          curl -fL --retry 3 --connect-timeout 20 --max-time 480 -o "model/$f" "https://huggingface.co/BlinkDL/rwkv7-g1/resolve/8db2fe83ad860d912b08faf423572d1e997b7f6a/$f"
+          printf '%s  %s\n' 947cb9b8013224e06b112b72204256bec65096cc935a7767ce63d8e3ddef83bb "$f" > model/SHA256SUMS
+          (cd model && sha256sum -c SHA256SUMS)
+          python -m zipfile -t "model/$f"
+          printf '%s\n' 'https://huggingface.co/BlinkDL/rwkv7-g1' 'Apache-2.0; original unmodified checkpoint' > model/SOURCE.txt
+          cp /usr/share/common-licenses/Apache-2.0 model/LICENSE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rwkv7-g1d-04b-verified
+          path: model/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+  weights15:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fetch G1m 1.5B Q6
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p model
+          f=rwkv7-g1m-1.5b-Q6_K.gguf
+          curl -fL --retry 3 --connect-timeout 20 --max-time 600 -o "model/$f" "https://huggingface.co/shoumenchougou/RWKV7-G1m-1.5B-GGUF/resolve/main/$f"
+          printf '%s  %s\n' b0185a37690a897475dba1ce93b48d87190091e6060407ad4ab0dae8044edead "$f" > model/SHA256SUMS
+          (cd model && sha256sum -c SHA256SUMS)
+          printf '%s\n' 'https://huggingface.co/shoumenchougou/RWKV7-G1m-1.5B-GGUF' 'Apache-2.0; quantized GGUF' > model/SOURCE.txt
+          cp /usr/share/common-licenses/Apache-2.0 model/LICENSE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rwkv7-g1m-15b-q6-verified
+          path: model/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch official llama.cpp CPU release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p runtime
+          curl -fL --retry 2 --max-time 60 https://api.github.com/repos/ggml-org/llama.cpp/releases/latest -o runtime/release.json
+          python - <<'PY'
+          import json, pathlib
+          x=json.load(open('runtime/release.json'))
+          candidates=[a for a in x['assets'] if 'ubuntu-x64' in a['name'].lower() and ('cpu' in a['name'].lower()) and a['name'].endswith(('.tar.gz','.zip'))]
+          if not candidates:
+              candidates=[a for a in x['assets'] if 'ubuntu-x64' in a['name'].lower() and a['name'].endswith(('.tar.gz','.zip')) and all(z not in a['name'].lower() for z in ('cuda','vulkan','sycl','hip','rocm','opencl'))]
+          assert len(candidates)==1, [a['name'] for a in x['assets']]
+          a=candidates[0]
+          pathlib.Path('runtime/url.txt').write_text(a['browser_download_url'])
+          pathlib.Path('runtime/name.txt').write_text(a['name'])
+          pathlib.Path('runtime/digest.txt').write_text(a.get('digest') or '')
+          print(x['tag_name'],a['name'])
+          PY
+          curl -fL --retry 3 --max-time 300 -o "runtime/$(cat runtime/name.txt)" "$(cat runtime/url.txt)"
+          d=$(cat runtime/digest.txt)
+          if [[ "$d" == sha256:* ]]; then
+            printf '%s  %s\n' "${d#sha256:}" "runtime/$(cat runtime/name.txt)" | sha256sum -c -
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: llama-cpu-runtime
+          path: runtime/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
