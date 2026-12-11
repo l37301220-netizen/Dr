@@ -1,0 +1,37 @@
+name: RWKV 0.1B checkpoint validation
+on:
+  push:
+    paths:
+      - '.github/workflows/rwkv-checkpoint.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checkpoint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch and verify official weights
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p model
+          f=rwkv7-g1d-0.1b-20260129-ctx8192.pth
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 300 --output "model/$f" "https://huggingface.co/BlinkDL/rwkv7-g1/resolve/8e195194f368b73479d8d71bb5c5563cba582d1b/$f"
+          printf '%s  %s\n' e10d7b1930c2644c5c6b194444774d6d82ec8212a78763493149de09aac7d83f "$f" > model/SHA256SUMS
+          (cd model && sha256sum -c SHA256SUMS)
+          python -m zipfile -t "model/$f"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 60 --output model/rwkv_vocab_v20230424.txt https://raw.githubusercontent.com/BlinkDL/RWKV-LM/2eebb381a6160837ac45896c60d6963ef3cda929/RWKV-v7/rwkv_vocab_v20230424.txt
+          test "$(wc -l < model/rwkv_vocab_v20230424.txt)" -gt 65000
+          (cd model && sha256sum rwkv_vocab_v20230424.txt >> SHA256SUMS)
+          printf '%s\n' 'Original weights: BlinkDL/rwkv7-g1; Apache-2.0; revision 8e195194f368b73479d8d71bb5c5563cba582d1b' 'https://huggingface.co/BlinkDL/rwkv7-g1' 'Tokenizer: https://github.com/BlinkDL/RWKV-LM' 'Unmodified files; prepared for RWKV state experiments.' > model/SOURCE.txt
+          cp /usr/share/common-licenses/Apache-2.0 model/LICENSE
+          ls -lh model
+      - name: Save verified test checkpoint
+        uses: actions/upload-artifact@v4
+        with:
+          name: rwkv7-g1d-0.1b-verified
+          path: model/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
