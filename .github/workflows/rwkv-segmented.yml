@@ -1,0 +1,152 @@
+name: RWKV segmented checkpoint transfer
+on:
+  push:
+    paths:
+      - '.github/workflows/rwkv-segmented.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  weights04:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rwkv7-g1d-04b-verified
+          path: model
+          run-id: 48866633213
+          github-token: ${{ github.token }}
+      - name: Validate and split
+        run: |
+          set -euo pipefail
+          cd model
+          sha256sum -c SHA256SUMS
+          mkdir -p ../parts
+          split -b 300M -d -a 2 rwkv7-g1d-0.4b-20260210-ctx8192.pth ../parts/part-
+          cp SHA256SUMS ../parts/full-sha.txt
+          cd ../parts
+          sha256sum part-* > part-sha.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rwkv04-part00
+          path: parts/part-00
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rwkv04-part01
+          path: parts/part-01
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rwkv04-part02
+          path: parts/part-02
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rwkv04-manifest
+          path: parts/*-sha.txt
+          if-no-files-found: error
+          retention-days: 1
+  weights15:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rwkv7-g1m-15b-q6-verified
+          path: model
+          run-id: 48866633213
+          github-token: ${{ github.token }}
+      - name: Validate and split
+        run: |
+          set -euo pipefail
+          cd model
+          sha256sum -c SHA256SUMS
+          mkdir -p ../parts
+          split -b 300M -d -a 2 rwkv7-g1m-1.5b-Q6_K.gguf ../parts/part-
+          cp SHA256SUMS ../parts/full-sha.txt
+          cd ../parts
+          sha256sum part-* > part-sha.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rwkv15-part00
+          path: parts/part-00
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rwkv15-part01
+          path: parts/part-01
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rwkv15-part02
+          path: parts/part-02
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rwkv15-part03
+          path: parts/part-03
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rwkv15-part04
+          path: parts/part-04
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rwkv15-manifest
+          path: parts/*-sha.txt
+          if-no-files-found: error
+          retention-days: 1
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Fetch pinned llama.cpp CPU build
+        run: |
+          set -euo pipefail
+          mkdir -p runtime
+          curl -fL --retry 2 --max-time 60 https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b13070 -o runtime/release.json
+          python - <<'PY'
+          import json, pathlib
+          x=json.load(open('runtime/release.json'))
+          candidates=[a for a in x['assets'] if 'ubuntu-x64' in a['name'].lower() and ('cpu' in a['name'].lower()) and a['name'].endswith(('.tar.gz','.zip'))]
+          if not candidates:
+              candidates=[a for a in x['assets'] if 'ubuntu-x64' in a['name'].lower() and a['name'].endswith(('.tar.gz','.zip')) and all(z not in a['name'].lower() for z in ('cuda','vulkan','sycl','hip','rocm','opencl','openvino'))]
+          assert len(candidates)==1, [a['name'] for a in x['assets']]
+          a=candidates[0]
+          pathlib.Path('runtime/url.txt').write_text(a['browser_download_url'])
+          pathlib.Path('runtime/name.txt').write_text(a['name'])
+          pathlib.Path('runtime/digest.txt').write_text(a.get('digest') or '')
+          print(x['tag_name'],a['name'])
+          PY
+          curl -fL --retry 3 --max-time 300 -o "runtime/$(cat runtime/name.txt)" "$(cat runtime/url.txt)"
+          d=$(cat runtime/digest.txt)
+          if [[ "$d" == sha256:* ]]; then
+            printf '%s  %s\n' "${d#sha256:}" "runtime/$(cat runtime/name.txt)" | sha256sum -c -
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: llama-cpu-runtime-pinned
+          path: runtime/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
