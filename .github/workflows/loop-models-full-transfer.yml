@@ -1,0 +1,177 @@
+name: Full precision loop models transfer
+on:
+  push:
+    paths:
+      - '.github/workflows/loop-models-full-transfer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - slug: hrm-text-1b
+            hf: sapientinc/HRM-Text-1B
+            source: https://github.com/sapientinc/HRM-Text.git
+          - slug: ouro-thinking-14b
+            hf: ByteDance/Ouro-1.4B-Thinking
+            source: ''
+          - slug: lt2-hybrid-14b
+            hf: chili-lab/Ouro-hybrid-1.4B
+            source: https://github.com/chili-lab/LT2.git
+    env:
+      MODEL_ID: ${{ matrix.hf }}
+      MODEL_SLUG: ${{ matrix.slug }}
+      SOURCE_URL: ${{ matrix.source }}
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - name: Fetch and verify original files
+        run: |
+          set -euo pipefail
+          python -m pip install huggingface_hub
+          mkdir -p payload/model parts
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          from huggingface_hub import HfApi, snapshot_download
+          repo = os.environ['MODEL_ID']
+          info = HfApi().model_info(repo, files_metadata=True)
+          assert info.sha
+          selected = [s for s in info.siblings if '/' not in s.rfilename and not s.rfilename.startswith('.') and (s.rfilename.endswith(('.safetensors','.json','.py','.txt','.model','.jinja','.md')) or s.rfilename == 'LICENSE')]
+          assert any(s.rfilename.endswith('.safetensors') for s in selected), 'No full checkpoint'
+          target = Path('payload/model')
+          snapshot_download(repo_id=repo, revision=info.sha, local_dir=target, allow_patterns=[s.rfilename for s in selected], max_workers=2)
+          records = []
+          for s in selected:
+              p = target / s.rfilename
+              assert p.is_file()
+              assert s.size is None or p.stat().st_size == s.size
+              with p.open('rb') as f:
+                  digest = hashlib.file_digest(f, 'sha256').hexdigest()
+              expected = getattr(s.lfs, 'sha256', None) if s.lfs else None
+              if expected:
+                  assert digest == expected, s.rfilename
+              records.append({'file':s.rfilename,'bytes':p.stat().st_size,'sha256':digest,'remote_sha256_verified':bool(expected)})
+          Path('payload/manifest.json').write_text(json.dumps({'repo':repo,'revision':info.sha,'files':records}, indent=2))
+          print(Path('payload/manifest.json').read_text())
+          PY
+          rm -rf payload/model/.cache
+          if [ -n "$SOURCE_URL" ]; then
+            git clone --depth 1 "$SOURCE_URL" payload/source
+            git -C payload/source rev-parse HEAD > payload/source-commit.txt
+            rm -rf payload/source/.git
+          else
+            printf '%s\n' 'model repository includes source' > payload/source-commit.txt
+          fi
+      - name: Archive and split
+        run: |
+          set -euo pipefail
+          tar -cf "$MODEL_SLUG.tar" -C payload .
+          sha256sum "$MODEL_SLUG.tar" > parts/full-sha.txt
+          split -b 300M -d -a 2 "$MODEL_SLUG.tar" parts/part-
+          (cd parts && sha256sum part-* > part-sha.txt)
+          cp payload/manifest.json payload/source-commit.txt parts/
+          ls -lh parts
+          test ! -f parts/part-11
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.slug }}-manifest
+          path: |
+            parts/*-sha.txt
+            parts/manifest.json
+            parts/source-commit.txt
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-00') != '' }}
+        with:
+          name: ${{ matrix.slug }}-part00
+          path: parts/part-00
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-01') != '' }}
+        with:
+          name: ${{ matrix.slug }}-part01
+          path: parts/part-01
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-02') != '' }}
+        with:
+          name: ${{ matrix.slug }}-part02
+          path: parts/part-02
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-03') != '' }}
+        with:
+          name: ${{ matrix.slug }}-part03
+          path: parts/part-03
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-04') != '' }}
+        with:
+          name: ${{ matrix.slug }}-part04
+          path: parts/part-04
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-05') != '' }}
+        with:
+          name: ${{ matrix.slug }}-part05
+          path: parts/part-05
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-06') != '' }}
+        with:
+          name: ${{ matrix.slug }}-part06
+          path: parts/part-06
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-07') != '' }}
+        with:
+          name: ${{ matrix.slug }}-part07
+          path: parts/part-07
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-08') != '' }}
+        with:
+          name: ${{ matrix.slug }}-part08
+          path: parts/part-08
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-09') != '' }}
+        with:
+          name: ${{ matrix.slug }}-part09
+          path: parts/part-09
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-10') != '' }}
+        with:
+          name: ${{ matrix.slug }}-part10
+          path: parts/part-10
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
