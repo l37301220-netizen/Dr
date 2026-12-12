@@ -1,0 +1,162 @@
+name: Fetch original xLSTM 1.42B
+on:
+  push:
+    paths:
+      - '.github/workflows/fetch-xlstm-142b-7wwry7p1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download exact public checkpoint
+        env:
+          HF_HUB_DISABLE_XET: '1'
+        run: |
+          python -m pip install huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import snapshot_download, HfApi
+          from pathlib import Path
+          import json, hashlib
+          repo = 'NX-AI/xlstm_scaling_laws'
+          sub = 'mlstm_v1--tokenparam--ctx-8192--params-1.42B--tokens-1.56T--id-7wwry7p1'
+          api = HfApi()
+          revision = api.model_info(repo).sha
+          files = [p for p in api.list_repo_files(repo, revision=revision) if p.startswith(sub + '/')]
+          if not files or not any(p.endswith('.safetensors') for p in files):
+              raise RuntimeError(f'No safetensors found: {files}')
+          snapshot_download(repo_id=repo, revision=revision, allow_patterns=[sub+'/*'], local_dir='download')
+          paths = sorted(p for p in Path('download',sub).rglob('*') if p.is_file())
+          total = sum(p.stat().st_size for p in paths)
+          if not 2_500_000_000 < total < 3_500_000_000:
+              raise RuntimeError(f'Unexpected checkpoint size: {total}')
+          def sha(p):
+              h=hashlib.sha256()
+              with p.open('rb') as f:
+                  for b in iter(lambda:f.read(8*1024*1024),b''): h.update(b)
+              return h.hexdigest()
+          manifest = {'repo':repo,'revision':revision,'subfolder':sub,'files':[{'path':str(p.relative_to('download')),'size':p.stat().st_size,'sha256':sha(p)} for p in paths]}
+          Path('manifest.json').write_text(json.dumps(manifest,indent=2))
+          print(json.dumps(manifest,indent=2))
+          PY
+      - name: Split original files into transport parts
+        run: |
+          mkdir -p parts
+          tar -cf checkpoint.tar -C download 'mlstm_v1--tokenparam--ctx-8192--params-1.42B--tokens-1.56T--id-7wwry7p1'
+          sha256sum checkpoint.tar > parts/checkpoint.sha256
+          split -b 256M -d -a 2 checkpoint.tar parts/checkpoint.part-
+          (cd parts && sha256sum checkpoint.part-* > parts.sha256)
+          cp manifest.json parts/
+          ls -lh parts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xlstm-142b-manifest
+          path: |
+            parts/manifest.json
+            parts/checkpoint.sha256
+            parts/parts.sha256
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xlstm-142b-part-00
+          path: parts/checkpoint.part-00
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xlstm-142b-part-01
+          path: parts/checkpoint.part-01
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xlstm-142b-part-02
+          path: parts/checkpoint.part-02
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xlstm-142b-part-03
+          path: parts/checkpoint.part-03
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xlstm-142b-part-04
+          path: parts/checkpoint.part-04
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xlstm-142b-part-05
+          path: parts/checkpoint.part-05
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xlstm-142b-part-06
+          path: parts/checkpoint.part-06
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xlstm-142b-part-07
+          path: parts/checkpoint.part-07
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xlstm-142b-part-08
+          path: parts/checkpoint.part-08
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xlstm-142b-part-09
+          path: parts/checkpoint.part-09
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xlstm-142b-part-10
+          path: parts/checkpoint.part-10
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xlstm-142b-part-11
+          path: parts/checkpoint.part-11
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xlstm-142b-part-12
+          path: parts/checkpoint.part-12
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xlstm-142b-part-13
+          path: parts/checkpoint.part-13
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: ignore
