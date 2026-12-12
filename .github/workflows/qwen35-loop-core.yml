@@ -1,0 +1,80 @@
+name: Qwen3.5-2B trained loop-core tensors
+on:
+  push:
+    paths:
+      - '.github/workflows/qwen35-loop-core.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Fetch pinned original Qwen3.5-2B and extract loop-core weights
+        run: |
+          set -euo pipefail
+          python -m pip install -q huggingface_hub
+          mkdir -p donor
+          python - <<'PY'
+          import hashlib,json,struct
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download
+          repo='Qwen/Qwen3.5-2B'
+          rev='15852e8c16360a2fea060d615a32b45270f8a8fc'
+          name='model.safetensors-00001-of-00001.safetensors'
+          p=Path(hf_hub_download(repo,name,revision=rev))
+          with p.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+          assert p.stat().st_size==4548221488 and digest=='aa33250c4fc64891ddfaba3a314fd9542ea371843c387178b425fbcc5ed680b1',digest
+          with p.open('rb') as f:
+              n=struct.unpack('<Q',f.read(8))[0]; assert 0<n<100_000_000
+              header=json.loads(f.read(n))
+              groups={}
+              for i in [0,10,22]:
+                  pre=f'model.language_model.layers.{i}.'
+                  keys=[pre+x for x in ('mlp.gate_proj.weight','mlp.up_proj.weight','mlp.down_proj.weight','post_attention_layernorm.weight')]
+                  assert [header[k]['shape'] for k in keys]==[[6144,2048],[6144,2048],[2048,6144],[2048]]
+                  groups[f'qwen35-layer{i}-mlp']=keys
+              keys=[k for k in header if k.startswith('mtp.')]
+              assert keys and 'mtp.fc.weight' in keys
+              groups['qwen35-mtp']=keys
+              for group,keys in groups.items():
+                  folder=Path('donor')/group;folder.mkdir()
+                  new={'__metadata__':{'source':repo,'revision':rev,'license':'Apache-2.0','source_sha256':digest}}
+                  off=0; rec={}
+                  for k in keys:
+                      v=header[k];a,b=v['data_offsets'];new[k]={'dtype':v['dtype'],'shape':v['shape'],'data_offsets':[off,off+b-a]};off+=b-a
+                  h=json.dumps(new,separators=(',',':')).encode();h+=b' '*((-len(h))%8)
+                  with (folder/(group+'.safetensors')).open('wb') as g:
+                      g.write(struct.pack('<Q',len(h)));g.write(h)
+                      for k in keys:
+                          v=header[k];a,b=v['data_offsets'];f.seek(8+n+a);buf=f.read(b-a);assert len(buf)==b-a;g.write(buf)
+                          rec[k]={'dtype':v['dtype'],'shape':v['shape'],'sha256':hashlib.sha256(buf).hexdigest()}
+                  (folder/'manifest.json').write_text(json.dumps({'source':repo,'revision':rev,'source_sha256':digest,'tensors':rec,'payload_bytes':off},indent=2))
+                  (folder/'LICENSE').write_bytes(Path(hf_hub_download(repo,'LICENSE',revision=rev)).read_bytes())
+                  print(group,len(keys),off,flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qwen35-layer0-mlp
+          path: donor/qwen35-layer0-mlp/
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qwen35-layer10-mlp
+          path: donor/qwen35-layer10-mlp/
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qwen35-layer22-mlp
+          path: donor/qwen35-layer22-mlp/
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qwen35-mtp
+          path: donor/qwen35-mtp/
+          retention-days: 7
+          compression-level: 0
