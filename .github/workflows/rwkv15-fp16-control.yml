@@ -1,0 +1,165 @@
+name: RWKV 1.5B matched FP16 precision control
+on:
+  push:
+    paths:
+      - '.github/workflows/rwkv15-fp16-control.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Fetch identical checkpoint in FP16
+        run: |
+          set -euo pipefail
+          python -m pip install -q huggingface_hub
+          mkdir -p model audit parts
+          python - <<'PY'
+          from huggingface_hub import hf_hub_download, HfApi
+          from pathlib import Path
+          import hashlib,json
+          repo='shoumenchougou/RWKV7-G1m-1.5B-GGUF'
+          name='rwkv7-g1m-1.5b-20261130-ctx65536-FP16.gguf'
+          rev=HfApi().model_info(repo).sha
+          path=Path(hf_hub_download(repo,name,revision=rev,local_dir='model'))
+          with path.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+          assert path.stat().st_size==3077771808
+          assert digest=='00344f74aa131f68d219f04f1d02629bd03c0b9953f128a7e9857d38fe97d514', digest
+          Path('audit/manifest.json').write_text(json.dumps(dict(repo=repo,revision=rev,file=name,bytes=path.stat().st_size,sha256=digest),indent=2))
+          print(Path('audit/manifest.json').read_text())
+          PY
+      - name: Extract original output rows for paired precision audit
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import struct,json
+          from pathlib import Path
+          p=next(Path('model').glob('*.gguf'))
+          with p.open('rb') as f:
+              def val(t):return struct.unpack('<'+t,f.read(struct.calcsize('<'+t)))[0]
+              def s():return f.read(val('Q')).decode('utf8',errors='replace')
+              def v(t):
+                  fm={0:'B',1:'b',2:'H',3:'h',4:'I',5:'i',6:'f',7:'?',10:'Q',11:'q',12:'d'}
+                  if t in fm:return val(fm[t])
+                  if t==8:return s()
+                  if t==9:
+                      e=val('I');return [v(e) for _ in range(val('Q'))]
+                  raise ValueError(t)
+              assert f.read(4)==b'GGUF';ver=val('I');nt=val('Q');nk=val('Q')
+              meta={}
+              for _ in range(nk):
+                  k=s();meta[k]=v(val('I'))
+              tensors={}
+              for _ in range(nt):
+                  k=s();n=val('I');shape=[val('Q') for _ in range(n)][::-1];t=val('I');off=val('Q');tensors[k]=(shape,t,off)
+              a=meta.get('general.alignment',32);start=(f.tell()+a-1)//a*a
+              shape,t,off=tensors['output.weight']
+              assert shape==[65536,2048] and t in (0,1)
+              itemsize=4 if t==0 else 2
+              rows=[30380,45175,28593,43965]
+              for i in rows:
+                  f.seek(start+off+i*2048*itemsize)
+                  Path(f'audit/output-row-{i}.bin').write_bytes(f.read(2048*itemsize))
+              Path('audit/rows.json').write_text(json.dumps(dict(rows=rows,shape=shape,type=t,model=meta.get('general.name'),layers=meta.get('rwkv7.block_count')),indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rwkv15-fp16-precision-audit
+          path: audit/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Split complete FP16 model
+        run: |
+          set -euo pipefail
+          split -b 300M -d -a 2 model/*.gguf parts/part-
+          (cd parts && sha256sum part-* > ../audit/parts.sha256)
+          test ! -f parts/part-10
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rwkv15-fp16-manifest
+          path: |
+            audit/manifest.json
+            audit/parts.sha256
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-00') != '' }}
+        with:
+          name: rwkv15-fp16-part00
+          path: parts/part-00
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-01') != '' }}
+        with:
+          name: rwkv15-fp16-part01
+          path: parts/part-01
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-02') != '' }}
+        with:
+          name: rwkv15-fp16-part02
+          path: parts/part-02
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-03') != '' }}
+        with:
+          name: rwkv15-fp16-part03
+          path: parts/part-03
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-04') != '' }}
+        with:
+          name: rwkv15-fp16-part04
+          path: parts/part-04
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-05') != '' }}
+        with:
+          name: rwkv15-fp16-part05
+          path: parts/part-05
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-06') != '' }}
+        with:
+          name: rwkv15-fp16-part06
+          path: parts/part-06
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-07') != '' }}
+        with:
+          name: rwkv15-fp16-part07
+          path: parts/part-07
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-08') != '' }}
+        with:
+          name: rwkv15-fp16-part08
+          path: parts/part-08
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-09') != '' }}
+        with:
+          name: rwkv15-fp16-part09
+          path: parts/part-09
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
