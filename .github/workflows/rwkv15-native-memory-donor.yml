@@ -1,0 +1,54 @@
+name: RWKV G1l 1.5B native memory tensor transfer
+on:
+  push:
+    paths:
+      - '.github/workflows/rwkv15-native-memory-donor.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Download verified G1l checkpoint and extract original memory controls
+        run: |
+          set -euo pipefail
+          python -m pip install -q huggingface_hub safetensors
+          python -m pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          mkdir -p donor
+          python - <<'PY'
+          from huggingface_hub import hf_hub_download,HfApi
+          from pathlib import Path
+          import hashlib,json,torch
+          from safetensors.torch import save_file
+          repo='BlinkDL/rwkv7-g1'
+          name='rwkv7-g1l-1.5b-20261031-ctx34304.pth'
+          rev=HfApi().model_info(repo).sha
+          path=Path(hf_hub_download(repo,name,revision=rev))
+          with path.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+          assert digest=='b0753acefe6c9ea0b4e2e9d60a3c2faa76d712a1d607db187301aae13dadff41',digest
+          model=torch.load(path,map_location='cpu',weights_only=True,mmap=True)
+          selected={}
+          names=['w0','w1','w2','a0','a1','a2','x_w','x_a','x_k','k_k','k_a']
+          for i in range(24):
+              for n in names:
+                  k=f'blocks.{i}.att.{n}'
+                  selected[k]=model[k].squeeze().clone().contiguous()
+              for n in ['w0','a0','x_w','x_a','x_k','k_k','k_a']:
+                  assert selected[f'blocks.{i}.att.{n}'].shape==(2048,),n
+              for n in ['w1','w2','a1','a2']:
+                  assert sorted(selected[f'blocks.{i}.att.{n}'].shape)==[96,2048],n
+          save_file(selected,'donor/g1l-memory-controls.safetensors',metadata={'source':repo,'filename':name,'revision':rev,'sha256':digest,'license':'Apache-2.0'})
+          manifest={'repo':repo,'file':name,'revision':rev,'source_sha256':digest,'layers':24,'hidden':2048,'heads':32,'head_size':64,'tensors':{k:{'shape':list(v.shape),'dtype':str(v.dtype)} for k,v in selected.items()}}
+          Path('donor/manifest.json').write_text(json.dumps(manifest,indent=2))
+          print('Verified and extracted',len(selected),'tensors',flush=True)
+          PY
+          (cd donor && sha256sum g1l-memory-controls.safetensors > controls.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rwkv7-g1l-1.5b-native-memory-controls
+          path: donor/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
