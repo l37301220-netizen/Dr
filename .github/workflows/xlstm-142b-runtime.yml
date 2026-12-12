@@ -1,0 +1,30 @@
+name: xLSTM tokenizer and CPU runtime assets
+on:
+  push:
+    paths:
+      - '.github/workflows/xlstm-142b-runtime.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          mkdir -p assets
+          curl -fL --retry 3 https://huggingface.co/NX-AI/xLSTM-7b/resolve/main/tokenizer.json -o assets/tokenizer.json
+          curl -fL --retry 3 https://huggingface.co/NX-AI/xLSTM-7b/resolve/main/tokenizer_config.json -o assets/tokenizer_config.json
+          python -m pip download --only-binary=:all: --no-deps tokenizers -d assets
+          curl -fL https://raw.githubusercontent.com/NX-AI/xlstm/main/xlstm/xlstm_large/model.py -o assets/official_model.py
+          curl -fL https://raw.githubusercontent.com/NX-AI/xlstm/main/xlstm/xlstm_large/components.py -o assets/official_components.py
+          curl -fL https://raw.githubusercontent.com/NX-AI/xlstm/main/xlstm/xlstm_large/from_pretrained.py -o assets/official_from_pretrained.py || true
+          curl -fL https://raw.githubusercontent.com/NX-AI/mlstm_kernels/main/mlstm_kernels/torch/recurrent/native_step.py -o assets/official_native_step.py || true
+          ls -lh assets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xlstm-runtime-assets
+          path: assets/
+          retention-days: 7
