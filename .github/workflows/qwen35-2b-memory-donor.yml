@@ -1,0 +1,88 @@
+name: Qwen3.5-2B trained memory donor
+on:
+  push:
+    paths:
+      - '.github/workflows/qwen35-2b-memory-donor.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Fetch and verify original checkpoint
+        run: |
+          set -euo pipefail
+          python -m pip install -q huggingface_hub
+          mkdir -p donor
+          python - <<'PY'
+          import hashlib, json, struct, re
+          from pathlib import Path
+          from huggingface_hub import HfApi, hf_hub_download
+          repo='Qwen/Qwen3.5-2B'
+          info=HfApi().model_info(repo,files_metadata=True)
+          rev=info.sha
+          assert rev
+          cfg=Path(hf_hub_download(repo,'config.json',revision=rev))
+          config=json.loads(cfg.read_text())['text_config']
+          assert tuple(config[k] for k in ('hidden_size','num_hidden_layers','linear_num_key_heads','linear_num_value_heads','linear_key_head_dim','linear_value_head_dim'))==(2048,24,16,16,128,128)
+          idx=json.loads(Path(hf_hub_download(repo,'model.safetensors.index.json',revision=rev)).read_text())['weight_map']
+          layers=[i for i,x in enumerate(config['layer_types']) if x=='linear_attention']
+          assert len(layers)==18
+          gate_names=['A_log','dt_bias','in_proj_a.weight','in_proj_b.weight']
+          full_names=gate_names+['in_proj_qkv.weight','in_proj_z.weight','conv1d.weight','norm.weight','out_proj.weight']
+          full_layers=[0,10,22]
+          prefixes=[k[:-len('0.linear_attn.A_log')] for k in idx if k.endswith('layers.0.linear_attn.A_log')]
+          assert len(prefixes)==1,prefixes
+          prefix=prefixes[0]
+          keys=[prefix+str(i)+'.linear_attn.'+n for i in layers for n in (full_names if i in full_layers else gate_names)]
+          keys += [prefix+str(i)+'.input_layernorm.weight' for i in full_layers]
+          assert all(k in idx for k in keys),[k for k in keys if k not in idx]
+          paths={}; source_hashes={}; headers={}
+          for shard in sorted({idx[k] for k in keys}):
+              p=Path(hf_hub_download(repo,shard,revision=rev))
+              s=next(s for s in info.siblings if s.rfilename==shard)
+              assert p.stat().st_size==s.size
+              with p.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+              assert s.lfs and digest==s.lfs.sha256,(shard,digest)
+              source_hashes[shard]=dict(bytes=p.stat().st_size,sha256=digest)
+              with p.open('rb') as f:
+                  n=struct.unpack('<Q',f.read(8))[0]
+                  assert 0<n<100_000_000
+                  headers[shard]=(n+8,json.loads(f.read(n)))
+              paths[shard]=p
+          nh={'__metadata__':{'source':repo,'revision':rev,'license':'Apache-2.0','extraction':'original exact tensor bytes, no quantization'}}
+          offset=0;records={}
+          for k in keys:
+              _,h=headers[idx[k]];v=h[k];a,b=v['data_offsets'];nh[k]=dict(dtype=v['dtype'],shape=v['shape'],data_offsets=[offset,offset+b-a]);offset+=b-a
+              if k.endswith(('in_proj_a.weight','in_proj_b.weight')): assert v['shape']==[16,2048],(k,v)
+              elif k.endswith('in_proj_qkv.weight'): assert v['shape']==[6144,2048],(k,v)
+              elif k.endswith(('in_proj_z.weight','out_proj.weight')): assert v['shape']==[2048,2048],(k,v)
+              elif k.endswith(('A_log','dt_bias')): assert v['shape']==[16],(k,v)
+              elif k.endswith('conv1d.weight'): assert v['shape']==[6144,1,4],(k,v)
+              elif k.endswith('.linear_attn.norm.weight'): assert v['shape']==[128],(k,v)
+              elif k.endswith('.input_layernorm.weight'): assert v['shape']==[2048],(k,v)
+          h=json.dumps(nh,separators=(',',':')).encode();h+=b' '*((-len(h))%8)
+          with Path('donor/qwen35-memory-original.safetensors').open('wb') as g:
+              g.write(struct.pack('<Q',len(h)));g.write(h)
+              for k in keys:
+                  start,header=headers[idx[k]];v=header[k];a,b=v['data_offsets']
+                  with paths[idx[k]].open('rb') as f:
+                      f.seek(start+a);blob=f.read(b-a)
+                  assert len(blob)==b-a
+                  g.write(blob)
+                  records[k]={'shape':v['shape'],'dtype':v['dtype'],'sha256':hashlib.sha256(blob).hexdigest()}
+          Path('donor/config.json').write_bytes(cfg.read_bytes())
+          Path('donor/LICENSE').write_bytes(Path(hf_hub_download(repo,'LICENSE',revision=rev)).read_bytes())
+          Path('donor/manifest.json').write_text(json.dumps(dict(repo=repo,revision=rev,source_shards=source_hashes,linear_layers=layers,full_layers=full_layers,tensors=records),indent=2))
+          print('VERIFIED original tensors:',len(records),'bytes:',offset,flush=True)
+          PY
+          (cd donor && sha256sum qwen35-memory-original.safetensors > donor.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qwen35-2b-memory-original
+          path: donor/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
