@@ -1,0 +1,52 @@
+name: Fetch compact trained memory donors
+on:
+  push:
+    paths:
+      - '.github/workflows/fetch-memory-donors.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Fetch public NTM checkpoint and code
+        run: |
+          mkdir -p donors
+          git clone --depth 1 https://github.com/vlgiitr/ntm-pytorch.git donors/ntm
+          git -C donors/ntm rev-parse HEAD > donors/ntm/SOURCE_COMMIT
+          rm -rf donors/ntm/.git
+          find donors/ntm/saved_models -type f -printf '%p %s\n'
+      - name: Fetch SynapNet checkpoint and source
+        run: |
+          git clone --depth 1 https://github.com/vineetha00/SynapNet_Exp.git donors/synapnet
+          git -C donors/synapnet rev-parse HEAD > donors/synapnet/SOURCE_COMMIT
+          rm -rf donors/synapnet/.git
+          python -m pip install -q huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import HfApi, hf_hub_download
+          from pathlib import Path
+          import hashlib,json
+          repo='Vineetha00/synapnet'
+          info=HfApi().model_info(repo,files_metadata=True)
+          name='synapnet_memory_v4.pt'
+          item=next(f for f in info.siblings if f.rfilename==name)
+          p=Path(hf_hub_download(repo,name,revision=info.sha,local_dir='donors/synapnet'))
+          sha=hashlib.sha256(p.read_bytes()).hexdigest()
+          assert item.size==p.stat().st_size
+          expected=getattr(item.lfs,'sha256',None)
+          assert not expected or expected==sha
+          Path('donors/synapnet/WEIGHT_SOURCE.json').write_text(json.dumps({'repo':repo,'revision':info.sha,'file':name,'sha256':sha,'bytes':p.stat().st_size,'remote_sha_verified':bool(expected)},indent=2))
+          PY
+      - name: Manifest
+        if: always()
+        run: |
+          (cd donors && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compact-memory-donors
+          path: donors/
+          retention-days: 7
+          if-no-files-found: error
