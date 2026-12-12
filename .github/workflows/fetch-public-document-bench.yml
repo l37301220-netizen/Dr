@@ -1,0 +1,25 @@
+name: Fetch public domain document evaluation corpus
+on:
+  push:
+    paths:
+      - '.github/workflows/fetch-public-document-bench.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          mkdir -p corpus
+          curl -fL --retry 2 https://www.gutenberg.org/cache/epub/1874/pg1874.txt -o corpus/railway_children.txt
+          curl -fL --retry 2 https://www.gutenberg.org/cache/epub/55/pg55.txt -o corpus/wizard_of_oz.txt
+          cd corpus
+          sha256sum *.txt > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-domain-document-corpus
+          path: corpus/
+          retention-days: 7
+          if-no-files-found: error
