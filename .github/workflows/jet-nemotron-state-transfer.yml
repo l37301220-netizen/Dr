@@ -1,0 +1,231 @@
+name: Jet-Nemotron-2B download and tensor extraction
+on:
+  push:
+    paths:
+      - '.github/workflows/jet-nemotron-state-transfer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Fetch and verify original checkpoint
+        run: |
+          set -euo pipefail
+          python -m pip install -q huggingface_hub
+          mkdir -p payload/model inventory parts
+          python - <<'PY'
+          import hashlib, json, struct
+          from pathlib import Path
+          from huggingface_hub import HfApi, snapshot_download
+          repo='jet-ai/Jet-Nemotron-2B'
+          rev='afd4ee28fbb9db42cfd66b0db32602aa031767a3'
+          info=HfApi().model_info(repo,revision=rev,files_metadata=True)
+          assert info.sha==rev
+          target=Path('payload/model')
+          selected=[s for s in info.siblings if '/' not in s.rfilename and not s.rfilename.startswith('.')]
+          snapshot_download(repo_id=repo,revision=rev,local_dir=target,allow_patterns=[s.rfilename for s in selected],max_workers=4)
+          records=[]
+          for s in selected:
+              p=target/s.rfilename
+              assert p.is_file()
+              assert s.size is None or p.stat().st_size==s.size,p
+              with p.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
+              expected=getattr(s.lfs,'sha256',None) if s.lfs else None
+              if expected: assert expected==digest,p
+              records.append(dict(file=s.rfilename,bytes=p.stat().st_size,sha256=digest,remote_sha256_verified=bool(expected)))
+          assert (target/'LICENSE').is_file()
+          assert any(r['file']=='model.safetensors' and r['remote_sha256_verified'] for r in records)
+          manifest=dict(repo=repo,revision=rev,files=records)
+          Path('payload/manifest.json').write_text(json.dumps(manifest,indent=2))
+          print(json.dumps(manifest,indent=2),flush=True)
+          with (target/'model.safetensors').open('rb') as f:
+              n=struct.unpack('<Q',f.read(8))[0]
+              assert 0<n<100_000_000
+              header=json.loads(f.read(n))
+              tensors={k:v for k,v in header.items() if k!='__metadata__'}
+              chosen={k:v for k,v in tensors.items() if k.endswith(('.a_proj.weight','.b_proj.weight','.A_log','.dt_bias','.a_proj.bias','.b_proj.bias'))}
+              assert chosen and any(k.endswith('.A_log') for k in chosen)
+              nh={'__metadata__':{'source':repo,'revision':rev,'license':'NVIDIA License; research or evaluation only'}}
+              offset=0
+              for k,v in chosen.items():
+                  a,b=v['data_offsets'];nh[k]=dict(dtype=v['dtype'],shape=v['shape'],data_offsets=[offset,offset+b-a]);offset+=b-a
+              h=json.dumps(nh,separators=(',',':')).encode();h+=b' '*((-len(h))%8)
+              with Path('inventory/state-controller.safetensors').open('wb') as g:
+                  g.write(struct.pack('<Q',len(h)));g.write(h)
+                  for k,v in chosen.items():
+                      a,b=v['data_offsets'];f.seek(8+n+a);blob=f.read(b-a);assert len(blob)==b-a;g.write(blob)
+              Path('inventory/tensor-inventory.json').write_text(json.dumps(dict(all=tensors,selected=chosen,selected_payload_bytes=offset),indent=2))
+          print('Extracted original controller payload:',offset,'bytes',flush=True)
+          PY
+          rm -rf payload/model/.cache
+          cp payload/manifest.json payload/model/LICENSE payload/model/README.md payload/model/config.json payload/model/jet_block.py inventory/
+          (cd inventory && sha256sum state-controller.safetensors > controller.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jet-state-controller-original
+          path: inventory/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Prepare full checkpoint transfer
+        run: |
+          set -euo pipefail
+          tar -cf jet-nemotron-2b.tar -C payload .
+          sha256sum jet-nemotron-2b.tar > inventory/full-archive.sha256
+          split -b 300M -d -a 2 jet-nemotron-2b.tar parts/part-
+          (cd parts && sha256sum part-* > ../inventory/parts.sha256)
+          ls -lh parts
+          test ! -f parts/part-14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jet-full-transfer-manifest
+          path: |
+            inventory/manifest.json
+            inventory/full-archive.sha256
+            inventory/parts.sha256
+            inventory/LICENSE
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-00') != '' }}
+        with:
+          name: jet-full-part00
+          path: |
+            parts/part-00
+            inventory/LICENSE
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-01') != '' }}
+        with:
+          name: jet-full-part01
+          path: |
+            parts/part-01
+            inventory/LICENSE
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-02') != '' }}
+        with:
+          name: jet-full-part02
+          path: |
+            parts/part-02
+            inventory/LICENSE
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-03') != '' }}
+        with:
+          name: jet-full-part03
+          path: |
+            parts/part-03
+            inventory/LICENSE
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-04') != '' }}
+        with:
+          name: jet-full-part04
+          path: |
+            parts/part-04
+            inventory/LICENSE
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-05') != '' }}
+        with:
+          name: jet-full-part05
+          path: |
+            parts/part-05
+            inventory/LICENSE
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-06') != '' }}
+        with:
+          name: jet-full-part06
+          path: |
+            parts/part-06
+            inventory/LICENSE
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-07') != '' }}
+        with:
+          name: jet-full-part07
+          path: |
+            parts/part-07
+            inventory/LICENSE
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-08') != '' }}
+        with:
+          name: jet-full-part08
+          path: |
+            parts/part-08
+            inventory/LICENSE
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-09') != '' }}
+        with:
+          name: jet-full-part09
+          path: |
+            parts/part-09
+            inventory/LICENSE
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-10') != '' }}
+        with:
+          name: jet-full-part10
+          path: |
+            parts/part-10
+            inventory/LICENSE
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-11') != '' }}
+        with:
+          name: jet-full-part11
+          path: |
+            parts/part-11
+            inventory/LICENSE
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-12') != '' }}
+        with:
+          name: jet-full-part12
+          path: |
+            parts/part-12
+            inventory/LICENSE
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/part-13') != '' }}
+        with:
+          name: jet-full-part13
+          path: |
+            parts/part-13
+            inventory/LICENSE
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
