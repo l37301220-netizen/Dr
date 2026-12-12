@@ -1,0 +1,139 @@
+name: Fetch compact pretrained HRM checkpoints
+on:
+  push:
+    paths:
+      - '.github/workflows/fetch-small-hrm.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - slug: hrm-text-06b
+            model: Xiaoye08/HRM-Text-0.6B
+            min_bytes: 1200000000
+            max_bytes: 1600000000
+          - slug: cosmicfish-hrm-82m
+            model: MistyozAI/CosmicFish-HRM
+            min_bytes: 140000000
+            max_bytes: 190000000
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch and verify immutable original files
+        env:
+          HF_HUB_DISABLE_XET: '1'
+          MODEL_ID: ${{ matrix.model }}
+          SLUG: ${{ matrix.slug }}
+          MIN_BYTES: ${{ matrix.min_bytes }}
+          MAX_BYTES: ${{ matrix.max_bytes }}
+        run: |
+          python -m pip install -q huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import HfApi, snapshot_download
+          from pathlib import Path
+          import os, hashlib, json, struct, math
+          api = HfApi()
+          repo = os.environ['MODEL_ID']
+          info = api.model_info(repo, files_metadata=True)
+          revision = info.sha
+          allowed = [x for x in info.siblings if x.rfilename.endswith(('.safetensors','.json','.py','.txt','.md','.model','.tiktoken')) or x.rfilename in ('LICENSE','NOTICE')]
+          weights = [x for x in allowed if x.rfilename.endswith('.safetensors')]
+          total = sum(x.size or 0 for x in weights)
+          assert weights and int(os.environ['MIN_BYTES']) <= total <= int(os.environ['MAX_BYTES']), (repo, total)
+          root = Path('checkpoint')
+          snapshot_download(repo_id=repo, revision=revision, allow_patterns=[x.rfilename for x in allowed], local_dir=root)
+          manifest = {'repo':repo,'revision':revision,'weight_bytes':total,'files':[],'tensor_elements_by_dtype':{}}
+          for x in allowed:
+              p = root / x.rfilename
+              with p.open('rb') as f:
+                  sha = hashlib.file_digest(f,'sha256').hexdigest()
+              assert x.size is None or p.stat().st_size == x.size, x.rfilename
+              expected = getattr(x.lfs,'sha256',None) if x.lfs else None
+              assert not expected or sha == expected, x.rfilename
+              manifest['files'].append({'path':x.rfilename,'bytes':p.stat().st_size,'sha256':sha,'remote_sha256_verified':bool(expected)})
+              if p.suffix == '.safetensors':
+                  with p.open('rb') as f:
+                      size = struct.unpack('<Q',f.read(8))[0]
+                      assert size < 20000000
+                      header = json.loads(f.read(size))
+                  for key, t in header.items():
+                      if key == '__metadata__': continue
+                      assert 0 <= t['data_offsets'][0] <= t['data_offsets'][1] <= p.stat().st_size-8-size
+                      dtype = t['dtype']
+                      manifest['tensor_elements_by_dtype'][dtype] = manifest['tensor_elements_by_dtype'].get(dtype,0)+math.prod(t['shape'])
+          Path('manifest.json').write_text(json.dumps(manifest,indent=2))
+          print(json.dumps(manifest,indent=2))
+          # Inspect the older community instruction checkpoint, without downloading or executing pickle.
+          for candidate in ('Viharikvs/HRM-Text1-UltraChat','Q-bert/smollm2-hrm-135m'):
+              try:
+                  m=api.model_info(candidate,files_metadata=True)
+                  print('INSTRUCT_CANDIDATE',candidate,m.sha,[(x.rfilename,x.size) for x in m.siblings])
+              except Exception as e:
+                  print('INSTRUCT_CANDIDATE_UNAVAILABLE',candidate,str(e))
+          PY
+      - name: Archive and split
+        run: |
+          mkdir -p parts
+          tar --exclude=.cache -cf checkpoint.tar -C checkpoint .
+          sha256sum checkpoint.tar > parts/checkpoint.sha256
+          split -b 256M -d -a 2 checkpoint.tar parts/checkpoint.part-
+          (cd parts && sha256sum checkpoint.part-* > parts.sha256)
+          cp manifest.json parts/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.slug }}-manifest
+          path: |
+            parts/manifest.json
+            parts/checkpoint.sha256
+            parts/parts.sha256
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.slug }}-part-00
+          path: parts/checkpoint.part-00
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.slug }}-part-01
+          path: parts/checkpoint.part-01
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.slug }}-part-02
+          path: parts/checkpoint.part-02
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.slug }}-part-03
+          path: parts/checkpoint.part-03
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.slug }}-part-04
+          path: parts/checkpoint.part-04
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.slug }}-part-05
+          path: parts/checkpoint.part-05
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
