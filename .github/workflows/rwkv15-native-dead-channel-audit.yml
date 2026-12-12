@@ -1,0 +1,64 @@
+name: RWKV native BF16 channel audit
+on:
+  push:
+    paths:
+      - '.github/workflows/rwkv15-native-dead-channel-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Install CPU tensor reader
+        run: |
+          python -m pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q huggingface_hub safetensors
+      - name: Audit original author checkpoint without edits
+        run: |
+          set -euo pipefail
+          mkdir -p audit
+          python - <<'PY'
+          import torch,hashlib,json,gc
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download, HfApi
+          from safetensors.torch import save_file
+          torch.set_num_threads(2)
+          repo='BlinkDL/rwkv7-g1'
+          filename='rwkv7-g1m-1.5b-20261130-ctx65536.pth'
+          expected='57846b244528721199ce743eff5ea3047764a8671b676081aa531a707cc3c214'
+          api=HfApi()
+          rev=api.model_info(repo).sha
+          p=Path(hf_hub_download(repo,filename,revision=rev))
+          with p.open('rb') as f: sha=hashlib.file_digest(f,'sha256').hexdigest()
+          assert sha==expected,(sha,expected)
+          sd=torch.load(p,map_location='cpu',weights_only=True,mmap=True)
+          print('source',rev,sha,list(sd)[:10],flush=True)
+          layers=[];out={};indices={}
+          for i in range(24):
+              k=sd[f'blocks.{i}.ffn.key.weight'];v=sd[f'blocks.{i}.ffn.value.weight']
+              assert k.shape==(8192,2048) and v.shape==(2048,8192)
+              k0=k.eq(0).all(1);v0=v.eq(0).all(0)
+              k16=k.half();v16=v.half()
+              kf=k16.eq(0).all(1);vf=v16.eq(0).all(0)
+              ix=(kf|vf).nonzero().flatten();indices[i]=ix.tolist()
+              r={'layer':i,'dtype':str(k.dtype),'source_key_zero':k0.nonzero().flatten().tolist(),'source_value_zero':v0.nonzero().flatten().tolist(),'fp16_key_zero':kf.nonzero().flatten().tolist(),'fp16_value_zero':vf.nonzero().flatten().tolist(),'source_nonzero_but_fp16_disabled':int(((kf|vf)&~(k0|v0)).sum()),'source_key_maxabs':k[ix].float().abs().amax(1).tolist(),'source_value_maxabs':v[:,ix].float().abs().amax(0).tolist()}
+              layers.append(r)
+              if ix.numel():
+                  out[f'layer{i}.indices']=ix.clone()
+                  out[f'layer{i}.key_rows']=k[ix].contiguous()
+                  out[f'layer{i}.value_columns']=v[:,ix].contiguous()
+              print(i,int(k0.sum()),int(v0.sum()),int(kf.sum()),int(vf.sum()),r['source_nonzero_but_fp16_disabled'],flush=True)
+              del k16,v16,k,v
+          report={'repo':repo,'revision':rev,'filename':filename,'sha256':sha,'layers':layers,'original_zero_neurons':sum(len(set(r['source_key_zero'])|set(r['source_value_zero'])) for r in layers),'fp16_zero_neurons':sum(len(set(r['fp16_key_zero'])|set(r['fp16_value_zero'])) for r in layers),'converted_only':sum(r['source_nonzero_but_fp16_disabled'] for r in layers)}
+          Path('audit/native_audit.json').write_text(json.dumps(report,indent=2))
+          save_file(out,'audit/native_rows.safetensors',metadata={'source':repo,'revision':rev,'source_sha256':sha})
+          print('TOTAL',report['original_zero_neurons'],report['fp16_zero_neurons'],report['converted_only'],flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rwkv15-native-dead-channel-audit
+          path: audit/
+          retention-days: 7
+          compression-level: 1
