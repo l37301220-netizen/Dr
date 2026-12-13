@@ -45,7 +45,7 @@ def acquire(name):
  for f in sorted(p.rglob("*")):
   if not f.is_file():continue
   n=f.relative_to(p).as_posix()
-  if ".cache" in f.parts:continue
+  if ".cache" in pathlib.PurePosixPath(n).parts:continue
   h=sha(f);lfs=getattr(remote.get(n),"lfs",None);expected=getattr(lfs,"sha256",None)
   if expected:assert h==expected,(n,h,expected)
   files[n]={"bytes":f.stat().st_size,"sha256":h,"upstream_lfs_sha256":expected}
