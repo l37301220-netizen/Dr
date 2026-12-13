@@ -1,0 +1,47 @@
+name: Public recurrent memory probes
+on:
+  push:
+    branches: [public-recurrent-memory-probes-v1]
+    paths:
+      - '.github/workflows/public-recurrent-memory-probes-v1.yml'
+      - 'public_memory_probe/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        model: [kestrel, klm, ttt-linear125, ttt-mlp125, ttt-linear760, ttt-mlp760, e2-mlp340]
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      TOKENIZERS_PARALLELISM: 'false'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      PYTHONUNBUFFERED: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers==4.57.6 accelerate==1.12.0 huggingface_hub safetensors sentencepiece einops
+      - name: Intake and probe public model
+        run: python -u public_memory_probe/benchmark.py --model ${{ matrix.model }}
+      - name: Preserve public diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-memory-${{ matrix.model }}-v1
+          path: memory-results/
+          retention-days: 7
+          if-no-files-found: warn
