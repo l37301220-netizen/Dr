@@ -1,0 +1,25 @@
+name: Offline CPU dependency bundle
+on:
+  push:
+    branches: [public-small-checkpoint-intake-v2]
+    paths: ['.github/workflows/cpu-dependencies-v3.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wheels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          mkdir -p wheels
+          pip download --only-binary=:all: --no-deps -d wheels 'huggingface_hub>=1.31,<3' 'safetensors>=0.8' 'regex>=2025.10.22' typer
+          (cd wheels && sha256sum *.whl > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpu-dependencies-v3
+          path: wheels/
+          retention-days: 7
