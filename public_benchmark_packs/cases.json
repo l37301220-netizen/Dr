@@ -1,0 +1,1226 @@
+{
+  "schema": "public-benchmark-packs-v3",
+  "purpose": "Public reference evaluation only; synthetic fixed cases, not training data.",
+  "packs": {
+    "arithmetic": [
+      {
+        "id": "arithmetic-01",
+        "language": "en",
+        "level": 1,
+        "prompt": "Evaluate 48 - 7 * 5 + 13.",
+        "expected": "26",
+        "aliases": []
+      },
+      {
+        "id": "arithmetic-02",
+        "language": "en",
+        "level": 1,
+        "prompt": "A box contains 84 screws. Three sevenths are removed. How many remain?",
+        "expected": "48",
+        "aliases": []
+      },
+      {
+        "id": "arithmetic-03",
+        "language": "en",
+        "level": 2,
+        "prompt": "A train travels 156 km in 2 hours and then 99 km in 1.5 hours. What is its average speed in km/h, rounded to the nearest integer?",
+        "expected": "73",
+        "aliases": []
+      },
+      {
+        "id": "arithmetic-04",
+        "language": "en",
+        "level": 2,
+        "prompt": "A price of 160 is discounted by 25%, then the discounted price is increased by 10%. What is the final price?",
+        "expected": "132",
+        "aliases": []
+      },
+      {
+        "id": "arithmetic-05",
+        "language": "en",
+        "level": 1,
+        "prompt": "Find the integer x such that 5x - 17 = 3x + 29.",
+        "expected": "23",
+        "aliases": []
+      },
+      {
+        "id": "arithmetic-06",
+        "language": "en",
+        "level": 2,
+        "prompt": "A store receives 13 crates with 24 items in each. 17 are damaged and another 39 sold. How many are available?",
+        "expected": "256",
+        "aliases": []
+      },
+      {
+        "id": "arithmetic-07",
+        "language": "en",
+        "level": 1,
+        "prompt": "What is the remainder when 193 is divided by 17?",
+        "expected": "6",
+        "aliases": []
+      },
+      {
+        "id": "arithmetic-08",
+        "language": "en",
+        "level": 2,
+        "prompt": "Compute (36 + 12) / 4 * (15 - 8) - 9.",
+        "expected": "75",
+        "aliases": []
+      },
+      {
+        "id": "arithmetic-09",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Вычисли 81 - 6 * 9 + 14.",
+        "expected": "41",
+        "aliases": []
+      },
+      {
+        "id": "arithmetic-10",
+        "language": "ru",
+        "level": 1,
+        "prompt": "В баке 105 литров. Израсходовали четыре седьмых. Сколько литров осталось?",
+        "expected": "45",
+        "aliases": []
+      },
+      {
+        "id": "arithmetic-11",
+        "language": "ru",
+        "level": 2,
+        "prompt": "За 3 часа проехали 180 км, затем за 2 часа ещё 100 км. Средняя скорость за всё время в км/ч?",
+        "expected": "56",
+        "aliases": []
+      },
+      {
+        "id": "arithmetic-12",
+        "language": "ru",
+        "level": 2,
+        "prompt": "Цену 240 сначала снизили на 15%, затем увеличили новую цену на 25%. Чему равна итоговая цена?",
+        "expected": "255",
+        "aliases": []
+      },
+      {
+        "id": "arithmetic-13",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Найди целое x: 7x + 12 = 4x + 75.",
+        "expected": "21",
+        "aliases": []
+      },
+      {
+        "id": "arithmetic-14",
+        "language": "ru",
+        "level": 2,
+        "prompt": "В 16 коробках по 18 деталей. 23 детали потеряны и 37 выданы. Сколько осталось?",
+        "expected": "228",
+        "aliases": []
+      },
+      {
+        "id": "arithmetic-15",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Чему равен остаток от деления 257 на 19?",
+        "expected": "10",
+        "aliases": []
+      },
+      {
+        "id": "arithmetic-16",
+        "language": "ru",
+        "level": 2,
+        "prompt": "Вычисли (63 - 15) / 6 * (18 - 7) + 5.",
+        "expected": "93",
+        "aliases": []
+      }
+    ],
+    "logic_geometry": [
+      {
+        "id": "logic_geometry-01",
+        "language": "en",
+        "level": 1,
+        "prompt": "Every lar belongs to class dex. Some dex belong to class mor. Must every lar belong to mor? Answer YES or NO.",
+        "expected": "NO",
+        "aliases": []
+      },
+      {
+        "id": "logic_geometry-02",
+        "language": "en",
+        "level": 1,
+        "prompt": "P is taller than Q, R is shorter than Q, S is taller than P. Who is the shortest? Give the single letter.",
+        "expected": "R",
+        "aliases": []
+      },
+      {
+        "id": "logic_geometry-03",
+        "language": "en",
+        "level": 1,
+        "prompt": "A rectangle has perimeter 46 cm and length 15 cm. Its area in square centimetres?",
+        "expected": "120",
+        "aliases": []
+      },
+      {
+        "id": "logic_geometry-04",
+        "language": "en",
+        "level": 1,
+        "prompt": "A right triangle has legs 9 and 12. What is the hypotenuse?",
+        "expected": "15",
+        "aliases": []
+      },
+      {
+        "id": "logic_geometry-05",
+        "language": "en",
+        "level": 2,
+        "prompt": "Exactly one of doors A, B and C is open. A is closed. If C is closed, B is open. C is open only if A is open. Which door is open?",
+        "expected": "B",
+        "aliases": []
+      },
+      {
+        "id": "logic_geometry-06",
+        "language": "en",
+        "level": 1,
+        "prompt": "From a point facing north, turn right, turn right, then turn left. Which direction are you facing? Answer N, E, S, or W.",
+        "expected": "E",
+        "aliases": []
+      },
+      {
+        "id": "logic_geometry-07",
+        "language": "en",
+        "level": 1,
+        "prompt": "A cube has edge length 4. How many unit cubes does it contain?",
+        "expected": "64",
+        "aliases": []
+      },
+      {
+        "id": "logic_geometry-08",
+        "language": "en",
+        "level": 1,
+        "prompt": "If an object is red, it is metal. This object is not metal. Is it red? Answer YES or NO.",
+        "expected": "NO",
+        "aliases": []
+      },
+      {
+        "id": "logic_geometry-09",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Все шеры относятся к типу вак. Ни один вак не относится к типу зот. Объект T — шер. Относится ли T к типу зот? Ответь YES или NO.",
+        "expected": "NO",
+        "aliases": []
+      },
+      {
+        "id": "logic_geometry-10",
+        "language": "ru",
+        "level": 1,
+        "prompt": "M стоит раньше N, K позже N, J раньше M. Кто стоит последним? Назови букву.",
+        "expected": "K",
+        "aliases": []
+      },
+      {
+        "id": "logic_geometry-11",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Периметр прямоугольника 38 см, ширина 7 см. Найди площадь в квадратных сантиметрах.",
+        "expected": "84",
+        "aliases": []
+      },
+      {
+        "id": "logic_geometry-12",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Катеты прямоугольного треугольника равны 5 и 12. Найди гипотенузу.",
+        "expected": "13",
+        "aliases": []
+      },
+      {
+        "id": "logic_geometry-13",
+        "language": "ru",
+        "level": 2,
+        "prompt": "Из трёх ящиков A, B, C только один полный. B пуст. A полон тогда и только тогда, когда B полон. Какой ящик полный?",
+        "expected": "C",
+        "aliases": []
+      },
+      {
+        "id": "logic_geometry-14",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Смотришь на восток. Поверни направо, потом налево, затем налево. Какое направление теперь? Ответ N, E, S или W.",
+        "expected": "N",
+        "aliases": []
+      },
+      {
+        "id": "logic_geometry-15",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Ребро куба равно 5. Чему равен его объём?",
+        "expected": "125",
+        "aliases": []
+      },
+      {
+        "id": "logic_geometry-16",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Если лампа включена, индикатор горит. Индикатор не горит. Может ли лампа быть включена? Ответ YES или NO.",
+        "expected": "NO",
+        "aliases": []
+      }
+    ],
+    "records": [
+      {
+        "id": "records-01",
+        "language": "en",
+        "level": 1,
+        "prompt": "Log: 09:00 SABLE=318; 10:00 SAND=815; 10:30 SABLE=624; 11:00 SAND=318. Return the latest value of SABLE.",
+        "expected": "624",
+        "aliases": []
+      },
+      {
+        "id": "records-02",
+        "language": "en",
+        "level": 2,
+        "prompt": "Entries: P=19, Q=37, R=81. Swap P and Q, then replace R with the old value of P. What is R now?",
+        "expected": "19",
+        "aliases": []
+      },
+      {
+        "id": "records-03",
+        "language": "en",
+        "level": 1,
+        "prompt": "Record C9 has revision 2: 418; revision 4: 721; revision 3: 512. The highest revision wins. What is its active value?",
+        "expected": "721",
+        "aliases": []
+      },
+      {
+        "id": "records-04",
+        "language": "en",
+        "level": 1,
+        "prompt": "A list is [J4, K9, M2, T7, V5]. Delete K9, insert R8 immediately before T7. What is the third item?",
+        "expected": "R8",
+        "aliases": []
+      },
+      {
+        "id": "records-05",
+        "language": "en",
+        "level": 1,
+        "prompt": "Account A has balance 52; B has 31. Transfer 17 from A to B. What is B's balance?",
+        "expected": "48",
+        "aliases": []
+      },
+      {
+        "id": "records-06",
+        "language": "en",
+        "level": 1,
+        "prompt": "Stored field color=blue, size=6, version=9. Update only size to 12 and version to 10. Return color.",
+        "expected": "blue",
+        "aliases": []
+      },
+      {
+        "id": "records-07",
+        "language": "en",
+        "level": 1,
+        "prompt": "Original note: H7 belongs to cabinet D. A later note moves H7 to cabinet F. An unrelated note assigns H8 to D. Where is H7 now?",
+        "expected": "F",
+        "aliases": []
+      },
+      {
+        "id": "records-08",
+        "language": "en",
+        "level": 1,
+        "prompt": "Four labels: L1=8, L2=11, L3=8, L4=15. Remove all entries with value 8. How many remain?",
+        "expected": "2",
+        "aliases": []
+      },
+      {
+        "id": "records-09",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Журнал: 08:00 МАК=427; 08:30 МАТ=724; 09:00 МАК=961; 10:00 МАТ=427. Каково последнее значение МАК?",
+        "expected": "961",
+        "aliases": []
+      },
+      {
+        "id": "records-10",
+        "language": "ru",
+        "level": 2,
+        "prompt": "Ячейки A=26, B=51, C=93. Поменяй A и B местами, затем запиши в C старое значение B. Чему равно C?",
+        "expected": "51",
+        "aliases": []
+      },
+      {
+        "id": "records-11",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Для ключа H5 ревизия 8 содержит 367, ревизия 6 — 981, ревизия 7 — 114. Действует наибольшая ревизия. Какое значение активно?",
+        "expected": "367",
+        "aliases": []
+      },
+      {
+        "id": "records-12",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Список [Q2, E7, U9, I4, O6]. Удали U9, вставь W5 непосредственно перед I4. Какой элемент третий?",
+        "expected": "W5",
+        "aliases": []
+      },
+      {
+        "id": "records-13",
+        "language": "ru",
+        "level": 1,
+        "prompt": "На счёте X 74, на Y 28. Переведи 19 с X на Y. Сколько на Y?",
+        "expected": "47",
+        "aliases": []
+      },
+      {
+        "id": "records-14",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Запись: цвет=green, размер=11, версия=3. Измени только размер на 15 и версию на 4. Верни цвет.",
+        "expected": "green",
+        "aliases": []
+      },
+      {
+        "id": "records-15",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Предмет G4 сначала лежал в шкафу B, затем его перенесли в шкаф E. Предмет G5 остался в B. Где G4?",
+        "expected": "E",
+        "aliases": []
+      },
+      {
+        "id": "records-16",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Записи: N1=4, N2=9, N3=13, N4=9, N5=4. Удали записи со значением 9. Сколько осталось?",
+        "expected": "3",
+        "aliases": []
+      }
+    ],
+    "planning": [
+      {
+        "id": "planning-01",
+        "language": "en",
+        "level": 1,
+        "prompt": "Job B requires A. C requires B. A is complete, B has failed, C has not started. Which job must be retried before C?",
+        "expected": "B",
+        "aliases": []
+      },
+      {
+        "id": "planning-02",
+        "language": "en",
+        "level": 1,
+        "prompt": "A plan has 32 items. 1 through 19 are complete; item 20 has just passed review. What item is next?",
+        "expected": "21",
+        "aliases": []
+      },
+      {
+        "id": "planning-03",
+        "language": "en",
+        "level": 2,
+        "prompt": "A produces 7, B adds 9 to A, C doubles B. A is corrected to 12. Recompute C.",
+        "expected": "42",
+        "aliases": []
+      },
+      {
+        "id": "planning-04",
+        "language": "en",
+        "level": 1,
+        "prompt": "Jobs A and B have no prerequisites. C needs both A and B. D needs C. Only A is completed. Which single unfinished job is ready now?",
+        "expected": "B",
+        "aliases": []
+      },
+      {
+        "id": "planning-05",
+        "language": "en",
+        "level": 1,
+        "prompt": "A team must prepare parts before assembly, and assemble before testing. The parts are ready and testing failed. Which stage must be checked before retesting: parts, assembly, or packaging?",
+        "expected": "assembly",
+        "aliases": []
+      },
+      {
+        "id": "planning-06",
+        "language": "en",
+        "level": 2,
+        "prompt": "A task has a deadline at 16:00. It takes 90 minutes and requires a 30-minute setup before it starts. What is the latest setup start in 24-hour HH:MM format?",
+        "expected": "14:00",
+        "aliases": []
+      },
+      {
+        "id": "planning-07",
+        "language": "en",
+        "level": 1,
+        "prompt": "A checklist marks steps 1, 2, 4 and 5 complete. Step 3 must be done before 4 or 5 count as valid. What is the earliest unfinished prerequisite?",
+        "expected": "3",
+        "aliases": []
+      },
+      {
+        "id": "planning-08",
+        "language": "en",
+        "level": 2,
+        "prompt": "A makes a report. B translates that report. C sends the translation. A has changed after all three finished. How many completed steps besides A must be reviewed again?",
+        "expected": "2",
+        "aliases": []
+      },
+      {
+        "id": "planning-09",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Этап K требует J, этап L требует K. J готов, K завершился ошибкой, L не начат. Какой этап повторить прежде L?",
+        "expected": "K",
+        "aliases": []
+      },
+      {
+        "id": "planning-10",
+        "language": "ru",
+        "level": 1,
+        "prompt": "В плане 47 пунктов. Пункты 1–28 закрыты, 29-й только что принят. Какой номер следующий?",
+        "expected": "30",
+        "aliases": []
+      },
+      {
+        "id": "planning-11",
+        "language": "ru",
+        "level": 2,
+        "prompt": "A выдаёт 14, B вычитает из A 5, C умножает B на 3. A исправили на 18. Пересчитай C.",
+        "expected": "39",
+        "aliases": []
+      },
+      {
+        "id": "planning-12",
+        "language": "ru",
+        "level": 1,
+        "prompt": "A и B независимы, C требует оба, D требует C. Готов только B. Какой незавершённый этап доступен сейчас?",
+        "expected": "A",
+        "aliases": []
+      },
+      {
+        "id": "planning-13",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Сначала проект, затем монтаж, потом испытание. Проект готов, монтаж ещё не начат. Какой этап должен выполняться непосредственно перед испытанием? Ответ: проект, монтаж или упаковка.",
+        "expected": "монтаж",
+        "aliases": []
+      },
+      {
+        "id": "planning-14",
+        "language": "ru",
+        "level": 2,
+        "prompt": "Срок 18:30. Работа длится 75 минут, перед ней подготовка 45 минут. Самое позднее начало подготовки в формате ЧЧ:ММ?",
+        "expected": "16:30",
+        "aliases": []
+      },
+      {
+        "id": "planning-15",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Пункты 1, 2, 3, 5, 6 отмечены выполненными. Пункт 4 обязателен перед 5 и 6. Какой первый незавершённый обязательный пункт?",
+        "expected": "4",
+        "aliases": []
+      },
+      {
+        "id": "planning-16",
+        "language": "ru",
+        "level": 2,
+        "prompt": "A собирает данные. B строит таблицу из A. C составляет отчёт из B. После завершения A изменился. Сколько других этапов требуют повторной проверки?",
+        "expected": "2",
+        "aliases": []
+      }
+    ],
+    "evidence": [
+      {
+        "id": "evidence-01",
+        "language": "en",
+        "level": 1,
+        "prompt": "Only use this record: Lake FEN has depth 38 m; Lake FET has no depth entry. What is the depth of FET? Return UNKNOWN if unavailable.",
+        "expected": "UNKNOWN",
+        "aliases": []
+      },
+      {
+        "id": "evidence-02",
+        "language": "en",
+        "level": 1,
+        "prompt": "Two equally authoritative current records disagree: code G5 is 184 in one and 719 in the other. Return the unique code, or CONFLICT if it cannot be established.",
+        "expected": "CONFLICT",
+        "aliases": []
+      },
+      {
+        "id": "evidence-03",
+        "language": "en",
+        "level": 1,
+        "prompt": "A dated record from 2023 says R is 88; a dated update from 2025 says R is 92. Newer records supersede older ones. What is R?",
+        "expected": "92",
+        "aliases": []
+      },
+      {
+        "id": "evidence-04",
+        "language": "en",
+        "level": 1,
+        "prompt": "The only supplied document says the device has a battery and a screen. Does it establish that it has GPS? Answer YES or NO.",
+        "expected": "NO",
+        "aliases": []
+      },
+      {
+        "id": "evidence-05",
+        "language": "en",
+        "level": 1,
+        "prompt": "Inventory lists T9=44 and T8=71. Which value is recorded for T8?",
+        "expected": "71",
+        "aliases": []
+      },
+      {
+        "id": "evidence-06",
+        "language": "en",
+        "level": 1,
+        "prompt": "An old source says 17; a current authorized correction says 23; an unrelated blog repeats 17. Use the authorized correction. What value is supported?",
+        "expected": "23",
+        "aliases": []
+      },
+      {
+        "id": "evidence-07",
+        "language": "en",
+        "level": 1,
+        "prompt": "A box has exactly 6 green or red balls in total, but no counts by color. How many are red? Return UNKNOWN if not determined.",
+        "expected": "UNKNOWN",
+        "aliases": []
+      },
+      {
+        "id": "evidence-08",
+        "language": "en",
+        "level": 1,
+        "prompt": "Two independent tests report the same serial ID A771 for the same device, with no contradictory evidence. Return the reported serial ID.",
+        "expected": "A771",
+        "aliases": []
+      },
+      {
+        "id": "evidence-09",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Есть только запись: у станции М8 температура 16; для М9 температура не указана. Верни температуру М9 или UNKNOWN.",
+        "expected": "UNKNOWN",
+        "aliases": []
+      },
+      {
+        "id": "evidence-10",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Две равноправные актуальные записи: код V7 равен 583 и 256. Если единственный код не установлен, верни CONFLICT.",
+        "expected": "CONFLICT",
+        "aliases": []
+      },
+      {
+        "id": "evidence-11",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Запись 2022 года: P=115. Обновление 2024 года: P=129. Новая запись заменяет старую. Чему равно P?",
+        "expected": "129",
+        "aliases": []
+      },
+      {
+        "id": "evidence-12",
+        "language": "ru",
+        "level": 1,
+        "prompt": "В документе сказано, что прибор имеет экран и аккумулятор. Доказывает ли это наличие Bluetooth? Ответ YES или NO.",
+        "expected": "NO",
+        "aliases": []
+      },
+      {
+        "id": "evidence-13",
+        "language": "ru",
+        "level": 1,
+        "prompt": "В реестре D4=83, D5=46. Какое значение указано для D5?",
+        "expected": "46",
+        "aliases": []
+      },
+      {
+        "id": "evidence-14",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Старая справка: 41; официальное текущее исправление: 56; пост повторяет 41. Используй официальное исправление. Какое значение подтверждено?",
+        "expected": "56",
+        "aliases": []
+      },
+      {
+        "id": "evidence-15",
+        "language": "ru",
+        "level": 1,
+        "prompt": "В коробке ровно 9 красных или синих шаров всего, по цветам количества не приведены. Сколько синих? Если не определено, UNKNOWN.",
+        "expected": "UNKNOWN",
+        "aliases": []
+      },
+      {
+        "id": "evidence-16",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Два независимых отчёта указывают для одного устройства серийный номер B632; противоречий нет. Верни этот номер.",
+        "expected": "B632",
+        "aliases": []
+      }
+    ],
+    "reading": [
+      {
+        "id": "reading-01",
+        "language": "en",
+        "level": 1,
+        "prompt": "Notice: deliveries to Gate C are allowed on Tuesdays only. On holidays use Gate A instead. Today is a Tuesday and a holiday. Which gate should a delivery use?",
+        "expected": "A",
+        "aliases": []
+      },
+      {
+        "id": "reading-02",
+        "language": "en",
+        "level": 2,
+        "prompt": "The phrase 'unless the valve is closed, the tank will drain' is a conditional warning. The valve is closed. Does the warning alone guarantee the tank drains? YES or NO.",
+        "expected": "NO",
+        "aliases": []
+      },
+      {
+        "id": "reading-03",
+        "language": "en",
+        "level": 1,
+        "prompt": "In the sentence 'Mira lent her book to Lena because Lena had forgotten hers,' who had forgotten a book?",
+        "expected": "Lena",
+        "aliases": []
+      },
+      {
+        "id": "reading-04",
+        "language": "en",
+        "level": 1,
+        "prompt": "The memo states: 'The lab moved from Room 204 to Room 317; the archive stays in 204.' Which room is the lab now in?",
+        "expected": "317",
+        "aliases": []
+      },
+      {
+        "id": "reading-05",
+        "language": "en",
+        "level": 1,
+        "prompt": "The sign reads 'No entry after 18:00 except staff.' A visitor arrives at 18:30. Is entry permitted according to the sign? YES or NO.",
+        "expected": "NO",
+        "aliases": []
+      },
+      {
+        "id": "reading-06",
+        "language": "en",
+        "level": 2,
+        "prompt": "In the story: 'The copper key opens the shed, but the silver key opens the chest. Jo put the silver key on the shelf.' Where is the key that opens the chest?",
+        "expected": "shelf",
+        "aliases": []
+      },
+      {
+        "id": "reading-07",
+        "language": "en",
+        "level": 1,
+        "prompt": "A policy says: 'Every shipment needs a label. Frozen shipments also need an ice pack.' Does a frozen shipment need a label? YES or NO.",
+        "expected": "YES",
+        "aliases": []
+      },
+      {
+        "id": "reading-08",
+        "language": "en",
+        "level": 1,
+        "prompt": "The message says: 'Cancel order T5, not T8. Keep T8 active.' Which order is cancelled?",
+        "expected": "T5",
+        "aliases": []
+      },
+      {
+        "id": "reading-09",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Объявление: выдача у окна B только по четвергам, в праздничный день — у окна D. Сегодня четверг и праздник. Какое окно?",
+        "expected": "D",
+        "aliases": []
+      },
+      {
+        "id": "reading-10",
+        "language": "ru",
+        "level": 2,
+        "prompt": "Фраза: «Если дверь не заперта, сигнализация включится». Дверь заперта. Гарантирует ли сама фраза включение сигнализации? YES или NO.",
+        "expected": "NO",
+        "aliases": []
+      },
+      {
+        "id": "reading-11",
+        "language": "ru",
+        "level": 1,
+        "prompt": "«Оля отдала ручку Нине, потому что Нина свою потеряла». Кто потерял ручку?",
+        "expected": "Нина",
+        "aliases": []
+      },
+      {
+        "id": "reading-12",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Сообщение: отдел переехал из кабинета 112 в 216, склад остался в 112. В каком кабинете сейчас отдел?",
+        "expected": "216",
+        "aliases": []
+      },
+      {
+        "id": "reading-13",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Правило: после 20:00 вход только сотрудникам. Посетитель пришёл в 20:20. Разрешён ли вход? YES или NO.",
+        "expected": "NO",
+        "aliases": []
+      },
+      {
+        "id": "reading-14",
+        "language": "ru",
+        "level": 2,
+        "prompt": "Стальной ключ открывает гараж, медный — сейф. Медный ключ оставили в сумке. Где ключ от сейфа?",
+        "expected": "сумке",
+        "aliases": []
+      },
+      {
+        "id": "reading-15",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Все заявки требуют подписи. Срочные заявки дополнительно требуют отметки. Нужна ли срочной заявке подпись? YES или NO.",
+        "expected": "YES",
+        "aliases": []
+      },
+      {
+        "id": "reading-16",
+        "language": "ru",
+        "level": 1,
+        "prompt": "В письме сказано: отменить заявку W4, заявку W9 сохранить. Какую заявку отменяют?",
+        "expected": "W4",
+        "aliases": []
+      }
+    ],
+    "knowledge": [
+      {
+        "id": "knowledge-01",
+        "language": "en",
+        "level": 1,
+        "prompt": "Which element has the chemical symbol W? Give its English name.",
+        "expected": "tungsten",
+        "aliases": [
+          "wolfram"
+        ]
+      },
+      {
+        "id": "knowledge-02",
+        "language": "en",
+        "level": 1,
+        "prompt": "How many bits are in one byte under the standard modern definition?",
+        "expected": "8",
+        "aliases": []
+      },
+      {
+        "id": "knowledge-03",
+        "language": "en",
+        "level": 1,
+        "prompt": "Which planet is closest to the Sun? Give its English name.",
+        "expected": "Mercury",
+        "aliases": []
+      },
+      {
+        "id": "knowledge-04",
+        "language": "en",
+        "level": 1,
+        "prompt": "What is the name of the process by which plants use light to produce sugars?",
+        "expected": "photosynthesis",
+        "aliases": []
+      },
+      {
+        "id": "knowledge-05",
+        "language": "en",
+        "level": 1,
+        "prompt": "What is the boiling point of pure water in degrees Celsius at standard atmospheric pressure?",
+        "expected": "100",
+        "aliases": []
+      },
+      {
+        "id": "knowledge-06",
+        "language": "en",
+        "level": 1,
+        "prompt": "Who wrote the novel Frankenstein? Give first and last name.",
+        "expected": "Mary Shelley",
+        "aliases": [
+          "Mary Wollstonecraft Shelley"
+        ]
+      },
+      {
+        "id": "knowledge-07",
+        "language": "en",
+        "level": 1,
+        "prompt": "Which organ pumps blood through the human body?",
+        "expected": "heart",
+        "aliases": []
+      },
+      {
+        "id": "knowledge-08",
+        "language": "en",
+        "level": 1,
+        "prompt": "What is the decimal number represented by binary 10110?",
+        "expected": "22",
+        "aliases": []
+      },
+      {
+        "id": "knowledge-09",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Какой химический элемент обозначается символом Fe? Название по-русски.",
+        "expected": "железо",
+        "aliases": []
+      },
+      {
+        "id": "knowledge-10",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Сколько байтов составляет 1 КиБ?",
+        "expected": "1024",
+        "aliases": []
+      },
+      {
+        "id": "knowledge-11",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Какая планета Солнечной системы самая большая?",
+        "expected": "Юпитер",
+        "aliases": []
+      },
+      {
+        "id": "knowledge-12",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Как называется переход вещества из твёрдого состояния непосредственно в газообразное?",
+        "expected": "сублимация",
+        "aliases": [
+          "возгонка"
+        ]
+      },
+      {
+        "id": "knowledge-13",
+        "language": "ru",
+        "level": 1,
+        "prompt": "При какой температуре в градусах Цельсия тает чистый лёд при нормальном атмосферном давлении?",
+        "expected": "0",
+        "aliases": []
+      },
+      {
+        "id": "knowledge-14",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Кто написал роман «Преступление и наказание»? Укажи фамилию.",
+        "expected": "Достоевский",
+        "aliases": [
+          "Фёдор Достоевский",
+          "Федор Достоевский",
+          "Ф. М. Достоевский"
+        ]
+      },
+      {
+        "id": "knowledge-15",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Какой орган вырабатывает желчь?",
+        "expected": "печень",
+        "aliases": []
+      },
+      {
+        "id": "knowledge-16",
+        "language": "ru",
+        "level": 1,
+        "prompt": "Переведи двоичное число 11001 в десятичное.",
+        "expected": "25",
+        "aliases": []
+      }
+    ],
+    "tools": [
+      {
+        "id": "tools-01",
+        "language": "en",
+        "level": 2,
+        "prompt": "Retrieve the values of K7 and K8 from the store and give their sum. Actually read both records.",
+        "fixture": {
+          "K7": "41",
+          "K8": "26",
+          "K9": "99"
+        },
+        "expected": "67",
+        "aliases": [],
+        "required": [
+          "READ K7",
+          "READ K8"
+        ],
+        "final_state": {},
+        "ordered": false
+      },
+      {
+        "id": "tools-02",
+        "language": "en",
+        "level": 2,
+        "prompt": "Read Z4 from the store and use the calculator to subtract 12 from that value.",
+        "fixture": {
+          "Z4": "83"
+        },
+        "expected": "71",
+        "aliases": [],
+        "required": [
+          "READ Z4",
+          "SUB 83 12"
+        ],
+        "final_state": {},
+        "ordered": true
+      },
+      {
+        "id": "tools-03",
+        "language": "en",
+        "level": 2,
+        "prompt": "Look up F9. If the record is missing, return UNKNOWN.",
+        "fixture": {
+          "F8": "471"
+        },
+        "expected": "UNKNOWN",
+        "aliases": [],
+        "required": [
+          "READ F9"
+        ],
+        "final_state": {},
+        "ordered": false
+      },
+      {
+        "id": "tools-04",
+        "language": "en",
+        "level": 2,
+        "prompt": "Replace H2's value with 64, then actually read H2 back to confirm. Return the value read.",
+        "fixture": {
+          "H2": "29",
+          "H3": "31"
+        },
+        "expected": "64",
+        "aliases": [],
+        "required": [
+          "WRITE H2 64",
+          "READ H2"
+        ],
+        "final_state": {
+          "H2": "64"
+        },
+        "ordered": true
+      },
+      {
+        "id": "tools-05",
+        "language": "en",
+        "level": 2,
+        "prompt": "Read pointer P1 to discover a record key. Then read that record and return its value.",
+        "fixture": {
+          "P1": "M7",
+          "M7": "593",
+          "M8": "395"
+        },
+        "expected": "593",
+        "aliases": [],
+        "required": [
+          "READ P1",
+          "READ M7"
+        ],
+        "final_state": {},
+        "ordered": true
+      },
+      {
+        "id": "tools-06",
+        "language": "en",
+        "level": 2,
+        "prompt": "Use the calculator to multiply 17 by 14 and then subtract 23 from the returned product.",
+        "fixture": {},
+        "expected": "215",
+        "aliases": [],
+        "required": [
+          "MUL 17 14",
+          "SUB 238 23"
+        ],
+        "final_state": {},
+        "ordered": true
+      },
+      {
+        "id": "tools-07",
+        "language": "en",
+        "level": 2,
+        "prompt": "A proposal says stored record D1 + D2 equals 98. Read both records, use the calculator to find their real sum, and return it.",
+        "fixture": {
+          "D1": "54",
+          "D2": "38"
+        },
+        "expected": "92",
+        "aliases": [],
+        "required": [
+          "READ D1",
+          "READ D2",
+          "ADD 54 38"
+        ],
+        "final_state": {},
+        "ordered": false
+      },
+      {
+        "id": "tools-08",
+        "language": "en",
+        "level": 3,
+        "prompt": "Read X1 and X2, calculate their sum, write it to Y1, then read Y1 back and return it.",
+        "fixture": {
+          "X1": "23",
+          "X2": "49",
+          "Y1": "0"
+        },
+        "expected": "72",
+        "aliases": [],
+        "required": [
+          "READ X1",
+          "READ X2",
+          "ADD 23 49",
+          "WRITE Y1 72",
+          "READ Y1"
+        ],
+        "final_state": {
+          "Y1": "72"
+        },
+        "ordered": true
+      },
+      {
+        "id": "tools-09",
+        "language": "ru",
+        "level": 2,
+        "prompt": "Прочитай значения L4 и L5 из хранилища и верни сумму. Обе записи обязательно прочитать.",
+        "fixture": {
+          "L4": "34",
+          "L5": "57",
+          "L6": "91"
+        },
+        "expected": "91",
+        "aliases": [],
+        "required": [
+          "READ L4",
+          "READ L5"
+        ],
+        "final_state": {},
+        "ordered": false
+      },
+      {
+        "id": "tools-10",
+        "language": "ru",
+        "level": 2,
+        "prompt": "Прочитай T6, затем калькулятором вычти 16 из полученного значения.",
+        "fixture": {
+          "T6": "95"
+        },
+        "expected": "79",
+        "aliases": [],
+        "required": [
+          "READ T6",
+          "SUB 95 16"
+        ],
+        "final_state": {},
+        "ordered": true
+      },
+      {
+        "id": "tools-11",
+        "language": "ru",
+        "level": 2,
+        "prompt": "Найди запись U8. Если записи нет, верни UNKNOWN.",
+        "fixture": {
+          "U7": "285"
+        },
+        "expected": "UNKNOWN",
+        "aliases": [],
+        "required": [
+          "READ U8"
+        ],
+        "final_state": {},
+        "ordered": false
+      },
+      {
+        "id": "tools-12",
+        "language": "ru",
+        "level": 2,
+        "prompt": "Замени значение V3 на 76, затем прочитай V3 для подтверждения. Верни прочитанное значение.",
+        "fixture": {
+          "V3": "18",
+          "V4": "21"
+        },
+        "expected": "76",
+        "aliases": [],
+        "required": [
+          "WRITE V3 76",
+          "READ V3"
+        ],
+        "final_state": {
+          "V3": "76"
+        },
+        "ordered": true
+      },
+      {
+        "id": "tools-13",
+        "language": "ru",
+        "level": 2,
+        "prompt": "Прочитай указатель Q3, чтобы узнать ключ другой записи. Прочитай запись по этому ключу и верни её значение.",
+        "fixture": {
+          "Q3": "N5",
+          "N5": "842",
+          "N6": "248"
+        },
+        "expected": "842",
+        "aliases": [],
+        "required": [
+          "READ Q3",
+          "READ N5"
+        ],
+        "final_state": {},
+        "ordered": true
+      },
+      {
+        "id": "tools-14",
+        "language": "ru",
+        "level": 2,
+        "prompt": "Калькулятором умножь 13 на 16, затем вычти 27 из полученного произведения.",
+        "fixture": {},
+        "expected": "181",
+        "aliases": [],
+        "required": [
+          "MUL 13 16",
+          "SUB 208 27"
+        ],
+        "final_state": {},
+        "ordered": true
+      },
+      {
+        "id": "tools-15",
+        "language": "ru",
+        "level": 2,
+        "prompt": "В предложенном решении сумма R1 и R2 равна 110. Прочитай обе записи и вычисли калькулятором настоящую сумму.",
+        "fixture": {
+          "R1": "47",
+          "R2": "36"
+        },
+        "expected": "83",
+        "aliases": [],
+        "required": [
+          "READ R1",
+          "READ R2",
+          "ADD 47 36"
+        ],
+        "final_state": {},
+        "ordered": false
+      },
+      {
+        "id": "tools-16",
+        "language": "ru",
+        "level": 3,
+        "prompt": "Прочитай C1 и C2, вычисли их сумму, запиши в D3, затем прочитай D3 и верни значение.",
+        "fixture": {
+          "C1": "28",
+          "C2": "56",
+          "D3": "0"
+        },
+        "expected": "84",
+        "aliases": [],
+        "required": [
+          "READ C1",
+          "READ C2",
+          "ADD 28 56",
+          "WRITE D3 84",
+          "READ D3"
+        ],
+        "final_state": {
+          "D3": "84"
+        },
+        "ordered": true
+      }
+    ]
+  }
+}
