@@ -1,0 +1,84 @@
+name: Public small checkpoint intake v2
+on:
+  push:
+    branches: [public-small-checkpoint-intake-v2]
+    paths: ['.github/workflows/public-small-checkpoint-intake-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  snapshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: klm
+            repo: MinimaLabs/KLM-1.6-Chat
+            rev: 8fb7672abf4334913d92627c1bd2b568e0c7e5c1
+            sha: 1f71a9a82b27e72b84f557492e4dc16f6f234b8aca93e521590fbc258013f27e
+          - id: kestrel
+            repo: lillycham/Kestrel-34M-instruct
+            rev: ff2813db6e5ffae12d5d81a31a62b76d7e5a79db
+            sha: 81adff8da61c2e47274b415ad5cdfe31606999db7b74f11b95b0b0c51d26e7ef
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install huggingface_hub
+      - name: Fetch and verify official weights
+        env:
+          MODEL: ${{ matrix.repo }}
+          REV: ${{ matrix.rev }}
+          SHA: ${{ matrix.sha }}
+        run: |
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          import os,hashlib,pathlib
+          p=pathlib.Path(snapshot_download(os.environ['MODEL'],revision=os.environ['REV'],local_dir='snapshot',allow_patterns=['*.safetensors','*.json','*.py','*.jinja','*.txt','*.model','README.md','LICENSE*']))
+          assert hashlib.file_digest((p/'model.safetensors').open('rb'),'sha256').hexdigest()==os.environ['SHA']
+          print('VERIFIED',os.environ['MODEL'],os.environ['REV'])
+          PY
+          mkdir -p transfer
+          tar --exclude=.cache -cf transfer/snapshot.tar -C snapshot .
+          split -b 150M -d -a 2 transfer/snapshot.tar transfer/part-
+          (cd transfer && sha256sum part-* snapshot.tar > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-${{ matrix.id }}-part00
+          path: |
+            transfer/part-00
+            transfer/SHA256SUMS
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: matrix.id == 'klm'
+        with:
+          name: public-klm-part01
+          path: transfer/part-01
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: matrix.id == 'klm'
+        with:
+          name: public-klm-part02
+          path: transfer/part-02
+          compression-level: 0
+          retention-days: 7
+  wheels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          mkdir -p wheels
+          pip download --only-binary=:all: --no-deps -d wheels transformers==5.22.1 tokenizers accelerate
+          (cd wheels && sha256sum *.whl > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpu-python313-wheels-v2
+          path: wheels/
+          retention-days: 7
