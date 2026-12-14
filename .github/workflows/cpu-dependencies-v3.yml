@@ -16,7 +16,7 @@ jobs:
           python-version: '3.13'
       - run: |
           mkdir -p wheels
-          pip download --only-binary=:all: --no-deps -d wheels 'huggingface_hub>=1.31,<3' 'safetensors>=0.8' 'regex>=2025.10.22' typer
+          pip download --only-binary=:all: -d wheels transformers==5.22.1
           (cd wheels && sha256sum *.whl > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
