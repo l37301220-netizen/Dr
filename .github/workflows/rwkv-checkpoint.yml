@@ -1,4 +1,5 @@
 name: RWKV 0.1B checkpoint validation
+# retrigger: RWKV7-G1 donor fetch 2026-12-16
 on:
   push:
     paths:
