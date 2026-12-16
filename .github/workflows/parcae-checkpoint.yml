@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - run: pip install huggingface_hub safetensors
+      - run: pip install huggingface_hub safetensors torch --extra-index-url https://download.pytorch.org/whl/cpu
       - name: Fetch immutable revision and inspect weights
         run: |
           python - <<'PY'
@@ -21,7 +21,7 @@ jobs:
           import hashlib,json
           repo='SandyResearch/parcae-140m'
           info=HfApi().model_info(repo,files_metadata=True)
-          root=Path(snapshot_download(repo,revision=info.sha,local_dir='model',allow_patterns=['*.safetensors','*.json','*.py','*.md','*.txt','*.model','LICENSE*']))
+          root=Path(snapshot_download(repo,revision=info.sha,local_dir='model',allow_patterns=['*.safetensors','*.pt','*.pth','*.bin','*.ckpt','*.json','*.py','*.md','*.txt','*.model','LICENSE*']))
           files=[]
           tensors=[]
           for p in sorted(root.rglob('*')):
@@ -35,7 +35,17 @@ jobs:
                       for k in f.keys():
                           s=f.get_slice(k)
                           tensors.append({'name':k,'shape':s.get_shape(),'dtype':s.get_dtype()})
-          assert tensors, 'No safetensors found'
+              elif p.suffix in ('.pt','.pth','.bin','.ckpt'):
+                  import torch
+                  obj=torch.load(p,map_location='cpu',weights_only=True)
+                  def walk(o,prefix=''):
+                      if isinstance(o,torch.Tensor):
+                          tensors.append({'name':prefix,'shape':list(o.shape),'dtype':str(o.dtype)})
+                      elif isinstance(o,dict):
+                          for k,v in o.items(): walk(v,prefix+'.'+str(k))
+                  walk(obj)
+          print([s.rfilename for s in info.siblings])
+          assert tensors, 'No supported checkpoint tensors found'
           (root/'PROVENANCE.json').write_text(json.dumps({'repo':repo,'revision':info.sha,'files':files,'tensors':tensors},indent=2))
           print(info.sha,len(tensors))
           PY
