@@ -1,0 +1,50 @@
+name: Parcae donor checkpoint
+on:
+  push:
+    paths:
+      - '.github/workflows/parcae-checkpoint.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checkpoint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - run: pip install huggingface_hub safetensors
+      - name: Fetch immutable revision and inspect weights
+        run: |
+          python - <<'PY'
+          from huggingface_hub import HfApi, snapshot_download
+          from safetensors import safe_open
+          from pathlib import Path
+          import hashlib,json
+          repo='SandyResearch/parcae-140m'
+          info=HfApi().model_info(repo,files_metadata=True)
+          root=Path(snapshot_download(repo,revision=info.sha,local_dir='model',allow_patterns=['*.safetensors','*.json','*.py','*.md','*.txt','*.model','LICENSE*']))
+          files=[]
+          tensors=[]
+          for p in sorted(root.rglob('*')):
+              if not p.is_file() or '.cache' in p.parts: continue
+              h=hashlib.sha256()
+              with p.open('rb') as f:
+                  for b in iter(lambda:f.read(1048576),b''): h.update(b)
+              files.append({'path':str(p.relative_to(root)),'sha256':h.hexdigest(),'bytes':p.stat().st_size})
+              if p.suffix=='.safetensors':
+                  with safe_open(str(p),framework='numpy') as f:
+                      for k in f.keys():
+                          s=f.get_slice(k)
+                          tensors.append({'name':k,'shape':s.get_shape(),'dtype':s.get_dtype()})
+          assert tensors, 'No safetensors found'
+          (root/'PROVENANCE.json').write_text(json.dumps({'repo':repo,'revision':info.sha,'files':files,'tensors':tensors},indent=2))
+          print(info.sha,len(tensors))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parcae-140m-donor
+          path: |
+            model/
+            !model/.cache/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
