@@ -1,0 +1,31 @@
+name: Fetch Piper Linux runtime
+on:
+  push:
+    paths:
+      - '.github/workflows/fetch-piper-runtime.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  download-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download official Piper v1.2.0 Linux AMD64 release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p piper-runtime
+          curl --fail -L --retry 3 --connect-timeout 30 \
+            -o piper-runtime/piper_amd64.tar.gz \
+            https://github.com/rhasspy/piper/releases/download/v1.2.0/piper_amd64.tar.gz
+          test "$(stat -c %s piper-runtime/piper_amd64.tar.gz)" -gt 10000000
+          sha256sum piper-runtime/piper_amd64.tar.gz > piper-runtime/SHA256SUMS
+          tar -tzf piper-runtime/piper_amd64.tar.gz | head -15
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piper-linux-runtime
+          path: piper-runtime/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
