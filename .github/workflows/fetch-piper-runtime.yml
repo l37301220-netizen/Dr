@@ -21,7 +21,8 @@ jobs:
             https://github.com/rhasspy/piper/releases/download/v1.2.0/piper_amd64.tar.gz
           test "$(stat -c %s piper-runtime/piper_amd64.tar.gz)" -gt 10000000
           sha256sum piper-runtime/piper_amd64.tar.gz > piper-runtime/SHA256SUMS
-          tar -tzf piper-runtime/piper_amd64.tar.gz | head -15
+          tar -tzf piper-runtime/piper_amd64.tar.gz > piper-runtime/FILES.txt
+          sed -n '1,15p' piper-runtime/FILES.txt
       - uses: actions/upload-artifact@v4
         with:
           name: piper-linux-runtime
